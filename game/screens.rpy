@@ -755,6 +755,14 @@ screen preferences():
                     textbutton _("Unseen Text") action Preference("skip", "toggle")
                     textbutton _("Transitions") action InvertSelected(Preference("transitions", "toggle"))
 
+                if renpy.variant("pc"):
+                    vbox:
+                        style_prefix "check"
+                        label "Discord"
+                        textbutton "Rich Presence":
+                            selected bool(persistent.discord_rpc)
+                            action Function(discord_rpc_toggle)
+
                 ## Additional vboxes of type "radio_pref" or "check_pref" can be added here, to
                 ## add additional creator-defined preferences.
 

@@ -1,5 +1,9 @@
 define config.name = "История Ларри Бакса"
-define config.version = "0.3"
+define config.version = "0.4"
+
+# Discord Rich Presence Application ID (18–19 цифр из https://discord.com/developers/applications).
+# Также можно задать через переменную окружения DISCORD_CLIENT_ID.
+define DISCORD_CLIENT_ID = "1586849149368668322"
 
 define gui.about = renpy.file("release-notes.txt").read().decode("utf-8").strip()
 define config.window_title = config.name

@@ -89,6 +89,8 @@ screen cast_stage(tribunal=False):
 
 screen scene_header(location="КАБИНЕТ ДИРЕКТОРА"):
     zorder 10
+    on "show" action Function(discord_rpc_set_location, location)
+    on "replace" action Function(discord_rpc_set_location, location)
     frame:
         background Solid("#0b0c10c9")
         xfill True ysize 58 padding (52, 0)
@@ -104,7 +106,7 @@ screen say(who, what):
     window:
         id "window"
         background Solid("#101014f4")
-        xfill True yalign 1.0 ysize (284 if renpy.showing("bg bulletin_counter") else 344)
+        xfill True yalign 1.0 ysize (284 if (renpy.showing("bg bulletin_counter") or chapter.startswith("ГЛАВА 3")) else 344)
         add Solid("#8e6a47") xsize 1920 ysize 2
         vbox:
             xpos 100 ypos 30 xsize 1720 spacing 15
@@ -166,10 +168,14 @@ screen end_card(first_chapter=True):
         text "КОНЕЦ ЗАПИСИ" xalign 0.5 size 62 bold True color "#eee5d9"
         if first_chapter:
             text "«Ты ведь никогда не умел просто уйти»." xalign 0.5 size 28 color "#b7aca0"
+        else:
+            text "«Что ж. Пожалуй, пора сменить специальность.»" xalign 0.5 size 28 color "#b7aca0"
         null height 35
         if first_chapter:
             textbutton "Перейти к главе 2" action Jump("chapter_two") xalign 0.5 style "archive_primary_button" default_focus True
-        textbutton "Вернуться в главное меню" action Return() xalign 0.5 style "archive_secondary_button" default_focus (not first_chapter)
+        else:
+            textbutton "Перейти к главе 3" action Jump("chapter_three") xalign 0.5 style "archive_primary_button" default_focus True
+        textbutton "Вернуться в главное меню" action Return() xalign 0.5 style "archive_secondary_button"
 
 style novel_quick_button:
     padding (5, 9)
