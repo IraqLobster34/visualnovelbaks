@@ -1,5 +1,5 @@
 define config.name = "История Ларри Бакса"
-define config.version = "0.4"
+define config.version = "0.4-m"
 
 # Discord Rich Presence Application ID (18–19 цифр из https://discord.com/developers/applications).
 # Также можно задать через переменную окружения DISCORD_CLIENT_ID.
@@ -11,11 +11,11 @@ define config.window_icon = "images/window_icon.png"
 define config.save_directory = "Uvs19F-PrichinaOtkaza"
 define config.has_sound = True
 define config.has_music = True
-define config.has_voice = True
+define config.has_voice = False
 define config.default_language = "russian"
 define config.default_text_cps = 42
 define config.default_afm_time = 8
-define config.default_wait_for_voice = True
+define config.default_wait_for_voice = False
 define config.end_splash_transition = Dissolve(0.5)
 define config.enter_transition = Dissolve(0.18)
 define config.exit_transition = Dissolve(0.18)
@@ -26,9 +26,8 @@ define config.window_show_transition = Dissolve(0.15)
 define config.window_hide_transition = Dissolve(0.15)
 define config.main_menu_music = "audio/soundtrack.mp3"
 default preferences.fullscreen = False
-default preferences.music_volume = 0.25
-default preferences.sound_volume = 0.6
-default preferences.voice_volume = 1.0
+default preferences.music_volume = 0.28
+default preferences.sound_volume = 0.65
 default persistent.finished = False
 default story_music = "audio/soundtrack.mp3"
 
@@ -41,7 +40,6 @@ init python:
     build.classify("game/cache/**", None)
     build.classify("**.bak", None)
     build.classify("game/saves/**", None)
-    build.classify("game/voice/**.part.mp3", None)
     build.classify("game/testcases.rpy", None)
     build.classify("game/testcases.rpyc", None)
     build.classify("game/**", "all")
@@ -53,6 +51,8 @@ init python:
 label after_load:
     stop sound
     stop ambience
-    if renpy.get_screen("cast_stage") or renpy.get_screen("scene_header"):
-        play music story_music loop if_changed fadein 1.0 volume 0.45
+    if renpy.get_screen("scene_header") or renpy.get_screen("cast_stage"):
+        if not renpy.loadable(story_music):
+            $ story_music = "audio/soundtrack.mp3"
+        play music story_music loop if_changed fadein 1.0 volume 0.34
     return

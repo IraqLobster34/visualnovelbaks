@@ -1,91 +1,130 @@
-define bucks = Character("Ларри Бакс", who_color="#e4c49b", voice_tag="bucks")
-define brando = Character("Молли Брандо", who_color="#e7afbc", voice_tag="brando")
-define more = Character("Александр Морэ", who_color="#a6bdcf", voice_tag="more")
-define secretary = Character("Секретарь · внутренняя связь", who_color="#a9c9bf", voice_tag="secretary")
-define fazen = Character("Джейкоб Фазен", who_color="#c9b9cf")
-define bolderik = Character("Ирвин Болдерик", who_color="#a6bdcf")
+################################################################################
+## Единая презентация и 2-кадровый CG-движок (Стандарт 0.5 — Главы 1, 2 и 3)
+################################################################################
+
+init -10 python:
+    import time as _vn_time
+
+    vn_speaking_actor = ""
+    vn_speech_started_at = 0.0
+
+    def vn_speech_cb(actor_id):
+        def _cb(event, interact=True, **kwargs):
+            global vn_speaking_actor, vn_speech_started_at
+            if not interact:
+                return
+            if event == "begin":
+                vn_speaking_actor = actor_id
+                vn_speech_started_at = _vn_time.monotonic()
+                renpy.restart_interaction()
+            elif event in ("slow_done", "end"):
+                if vn_speaking_actor == actor_id:
+                    vn_speaking_actor = ""
+                    renpy.restart_interaction()
+        return _cb
+
+    # Smooth anime 2-frame speech rhythm with natural closed pauses (always starts OPEN on t=0)
+    VN_TALK_CADENCE = (1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0)
+
+    def vn_two_frame_talk(st, at, actor, closed_img, open_img):
+        if vn_speaking_actor == actor:
+            elapsed = max(0.0, _vn_time.monotonic() - vn_speech_started_at)
+            idx = int(elapsed / 0.135) % len(VN_TALK_CADENCE)
+            return (open_img if VN_TALK_CADENCE[idx] else closed_img, 0.06)
+        return (closed_img, 0.06)
+
+    def vn_ensemble_talk(st, at, base_img, actor_open_imgs):
+        open_img = actor_open_imgs.get(vn_speaking_actor)
+        if open_img is not None:
+            elapsed = max(0.0, _vn_time.monotonic() - vn_speech_started_at)
+            idx = int(elapsed / 0.135) % len(VN_TALK_CADENCE)
+            return (open_img if VN_TALK_CADENCE[idx] else base_img, 0.06)
+        return (base_img, 0.06)
+
+    def vn_cg_static(path, fallback_path=None):
+        if fallback_path and not renpy.loadable(path):
+            return Transform(fallback_path, size=(1920, 1080))
+        return Transform(path, size=(1920, 1080))
+
+    def vn_cg_talk(actor, closed_path, open_path, fallback_closed=None, fallback_open=None):
+        if fallback_closed and not renpy.loadable(closed_path):
+            closed_path = fallback_closed
+            open_path = fallback_open or ""
+        if open_path and renpy.loadable(open_path):
+            return DynamicDisplayable(
+                vn_two_frame_talk,
+                actor=actor,
+                closed_img=Transform(closed_path, size=(1920, 1080)),
+                open_img=Transform(open_path, size=(1920, 1080)),
+            )
+        return Transform(closed_path, size=(1920, 1080))
+
+    def vn_cg_ensemble(base_path, actor_open_paths=None, fallback_path=None):
+        """Multi-character ensemble CG: keeps ALL characters on screen simultaneously and
+        animates ONLY the currently speaking character's cel-locked open-mouth frame."""
+        if fallback_path and not renpy.loadable(base_path):
+            return Transform(fallback_path, size=(1920, 1080))
+        base_img = Transform(base_path, size=(1920, 1080))
+        loaded_opens = {}
+        if actor_open_paths:
+            for actor_id, open_path in actor_open_paths.items():
+                if open_path and renpy.loadable(open_path):
+                    loaded_opens[actor_id] = Transform(open_path, size=(1920, 1080))
+        if loaded_opens:
+            return DynamicDisplayable(
+                vn_ensemble_talk,
+                base_img=base_img,
+                actor_open_imgs=loaded_opens,
+            )
+        return base_img
+
+
+define bucks = Character(
+    "Ларри Бакс",
+    who_color="#e4c49b",
+    callback=vn_speech_cb("bucks"),
+)
+define brando = Character(
+    "Молли Брандо",
+    who_color="#e7afbc",
+    callback=vn_speech_cb("brando"),
+)
+define more = Character(
+    "Александр Морэ",
+    who_color="#a6bdcf",
+    callback=vn_speech_cb("more"),
+)
+define secretary = Character(
+    "Секретарь · внутренняя связь",
+    who_color="#a9c9bf",
+)
+define fazen = Character(
+    "Джейкоб Фазен",
+    who_color="#c9b9cf",
+    callback=vn_speech_cb("fazen"),
+)
+define bolderik = Character(
+    "Ирвин Болдерик",
+    who_color="#a6bdcf",
+    callback=vn_speech_cb("bolderik"),
+)
 define narrator = Character(None, what_color="#d1c8bd")
 
 default active_speaker = ""
-default bucks_mood = "neutral"
-default brando_mood = "neutral"
-default more_mood = "neutral"
-default visible_bucks = True
-default visible_more = False
-default chapter = "КАДРОВОЕ РЕШЕНИЕ"
-default tribunal_brando_present = False
-default tribunal_in_corridor = False
+default chapter = "ГЛАВА 1 · КАДРОВОЕ РЕШЕНИЕ"
 
 image bg office = Transform("images/office-scp-v2.png", size=(1920, 1080))
 
-image bucks mog = Transform("images/bucks-mog.png", ysize=870, fit="contain")
-image brando mog = Transform("images/brando-mog.png", ysize=870, fit="contain")
-image fazen neutral = Transform("images/fazen.png", ysize=820, fit="contain")
-image bolderik neutral = Transform("images/bolderik.png", ysize=850, fit="contain")
-image fazen mog = Transform("images/fazen-mog.png", ysize=820, fit="contain")
-image bolderik mog = Transform("images/bolderik-mog.png", ysize=850, fit="contain")
-
-# Crop the sheet at runtime, preserving the original generated alpha and pixels.
-init python:
-    for person, expressions in {
-        "bucks": ("neutral", "serious", "knowing"),
-        "brando": ("neutral", "angry", "tired"),
-        "more": ("neutral", "firm", "uneasy", "mog"),
-    }.items():
-        sheet = "images/more-v2.png" if person == "more" else "images/" + person + ".png"
-        width, height = renpy.image_size(sheet)
-        columns = len(expressions)
-        boundaries = [round(width * i / columns) for i in range(columns + 1)]
-        for index, expression in enumerate(expressions):
-            crop = Crop((boundaries[index], 0, boundaries[index+1]-boundaries[index], height), sheet)
-            renpy.image(person + " " + expression, Transform(crop, ysize=870, fit="contain"))
-
-transform mog_pose_pop:
-    subpixel True
-    zoom 0.99
-    easeout 0.14 zoom 1.035
-    ease 0.20 zoom 1.0
-
-screen cast_stage(tribunal=False):
-    zorder -10
-    if mog_ready:
-        timer mog_delay action Function(mog_trigger_pending) repeat True
-    if mog_speaker:
-        # The video is drawn first, behind both the cast and the say screen.
-        add "mog edit" xysize (1920, 1080)
-        if not mog_first_cycle_done:
-            timer mog_duration action Function(mog_mark_cycle)
-    if tribunal:
-        if tribunal_in_corridor:
-            $ cast = (("bucks", 0.50, "knowing", True),)
-        elif tribunal_brando_present:
-            $ cast = (
-                ("bucks", 0.14, "serious", True),
-                ("brando", 0.38, "tired", True),
-                ("fazen", 0.62, "neutral", True),
-                ("bolderik", 0.86, "neutral", True),
-            )
-        else:
-            $ cast = (
-                ("bucks", 0.19, "serious", True),
-                ("fazen", 0.51, "neutral", True),
-                ("bolderik", 0.81, "neutral", True),
-            )
-    else:
-        $ cast = (
-            ("bucks", 0.17, bucks_mood, visible_bucks),
-            ("brando", 0.50, brando_mood, True),
-            ("more", 0.83, more_mood, visible_more),
-        )
-    for person, position, mood, visible in cast:
-        if visible:
-            if mog_speaker == person:
-                add (person + " mog") at (mog_pose_pop if _preferences.transitions else Transform()):
-                    xpos position xanchor 0.5 ypos 935 yanchor 1.0
-            else:
-                add (person + " " + mood):
-                    xpos position xanchor 0.5 ypos 935 yanchor 1.0
-                    matrixcolor BrightnessMatrix(0.0 if active_speaker == person else -0.14)
+# Clean archival chapter / time-skip intertitle screen shared by Chapters 1–3
+screen vn_intertitle(kicker, heading, subtitle=""):
+    add Solid("#0d0c10")
+    vbox:
+        xalign 0.5 yalign 0.5 spacing 18
+        text kicker xalign 0.5 size 20 color "#be9f79" kerning 4
+        text heading xalign 0.5 size 56 bold True color "#f0e8dc"
+        if subtitle:
+            add Solid("#9e102c") xysize (84, 2) xalign 0.5
+            text subtitle xalign 0.5 size 24 color "#b7aca0"
 
 screen scene_header(location="КАБИНЕТ ДИРЕКТОРА"):
     zorder 10
@@ -106,26 +145,25 @@ screen say(who, what):
     window:
         id "window"
         background Solid("#101014f4")
-        xfill True yalign 1.0 ysize (284 if (renpy.showing("bg bulletin_counter") or chapter.startswith("ГЛАВА 3")) else 344)
+        xfill True yalign 1.0 ysize 284
         add Solid("#8e6a47") xsize 1920 ysize 2
         vbox:
-            xpos 100 ypos 30 xsize 1720 spacing 15
+            xpos 100 ypos 28 xsize 1720 spacing 14
             if who:
                 text who id "who" size 27 bold True
             else:
                 text "ЗАПИСЬ РАЗГОВОРА" size 17 color "#a38e77" kerning 2
-            text what id "what" size 30 line_spacing 7 color "#eee7dd" layout "greedy"
+            text what id "what" size 29 line_spacing 7 color "#eee7dd" layout "greedy"
         text "▸" xalign 0.96 yalign 0.83 size 22 color "#bba180"
 
 screen quick_menu():
     zorder 100
     if quick_menu:
         hbox:
-            xalign 0.5 yalign 0.992 spacing 32
+            xalign 0.5 yalign 0.992 spacing 34
             style_prefix "novel_quick"
             textbutton "НАЗАД" action Rollback()
             textbutton "ИСТОРИЯ" action ShowMenu("history")
-            textbutton "ГОЛОС ↻" action VoiceReplay()
             textbutton "АВТО" action Preference("auto-forward", "toggle")
             textbutton "СОХРАНИТЬ" action ShowMenu("save")
             textbutton "ЗАГРУЗИТЬ" action ShowMenu("load")
@@ -153,9 +191,9 @@ screen about():
             spacing 22
             text "[config.name]" size 38 bold True
             text gui.about
-            text "Голоса Бакса, Брандо и Морэ синтезированы ИИ. Восемь записей секретаря предоставлены автором проекта. Иллюстрации созданы ИИ по авторскому референсу."
+            text "Все три главы выполнены в едином визуальном стиле: цельные 16:9 аниме-CG, 2-кадровая анимация речи и индивидуальные фоли-звуки."
             text "Управление: щелчок, пробел или Enter — дальше; колесо вверх — назад; Esc — меню; H — скрыть текст; F — полный экран."
-            text "Режим «Авто» дожидается окончания озвучки. Громкость речи, музыки и эффектов настраивается раздельно."
+            text "Громкость музыки и звуковых эффектов настраивается раздельно."
             text "История содержит ненормативную лексику."
             text "Движок Ren’Py [renpy.version_only].\n[renpy.license!t]" size 19
 
@@ -164,10 +202,10 @@ screen end_card(first_chapter=True):
     add Solid("#101014")
     vbox:
         xalign 0.5 yalign 0.5 spacing 30
-        text "УВС—19F / АРХИВ" xalign 0.5 size 20 color "#be9f79" kerning 3
+        text ("УВС—19F / ГЛАВА 1" if first_chapter else "УВС—19F / ГЛАВА 2") xalign 0.5 size 20 color "#be9f79" kerning 3
         text "КОНЕЦ ЗАПИСИ" xalign 0.5 size 62 bold True color "#eee5d9"
         if first_chapter:
-            text "«Ты ведь никогда не умел просто уйти»." xalign 0.5 size 28 color "#b7aca0"
+            text "«Ты ведь никогда не умел просто уйти.»" xalign 0.5 size 28 color "#b7aca0"
         else:
             text "«Что ж. Пожалуй, пора сменить специальность.»" xalign 0.5 size 28 color "#b7aca0"
         null height 35
@@ -182,6 +220,7 @@ style novel_quick_button:
     background None
 style novel_quick_button_text:
     size 16 color "#b0a89d" hover_color "#e5c49e" selected_color "#e5c49e"
+
 init 5 python:
     gui.accent_color = "#c6a77d"
     gui.hover_color = "#f0cfa0"
@@ -208,7 +247,7 @@ style say_dialogue:
     xpos 0
     ypos 0
     xsize 1720
-    size 30
+    size 29
     line_spacing 7
 style say_label:
     xpos 0

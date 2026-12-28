@@ -169,13 +169,6 @@ init python:
         t = FileTime(slot, format="%d.%m.%Y · %H:%M", empty="")
         return t
 
-    def dossier_test_voice():
-        sample = "voice/qwen3/bucks_0001_0b5e685611eaafb9.mp3"
-        if renpy.loadable(sample):
-            renpy.play(sample, channel="voice")
-        else:
-            renpy.play("audio/dossier-stamp.wav", channel="sound")
-
 
 ################################################################################
 ## 3D Flip & Desk Motion Transforms
@@ -776,7 +769,7 @@ screen dossier_left_sheet(page_idx, interactive=True):
                     bar:
                         style "dossier_bar"
                         value Preference("auto-forward time")
-                    text "Режим «Авто» всегда дожидается окончания озвучки." font DOSSIER_FONT_SANS size 14 color "#665849"
+                    text "Скорость автоматического перехода к следующей реплике." font DOSSIER_FONT_SANS size 14 color "#665849"
 
                 add Solid("#c2b49e") xysize (576, 1)
 
@@ -812,7 +805,7 @@ screen dossier_left_sheet(page_idx, interactive=True):
                 vbox:
                     spacing 10
                     text "О ПРОИЗВОДСТВЕ" style "dossier_pref_section"
-                    text "Голоса Бакса, Брандо и Морэ синтезированы ИИ. Восемь записей секретаря предоставлены автором проекта." font DOSSIER_FONT_SANS size 16 line_spacing 4 color "#3a3129"
+                    text "Все три главы выполнены в едином визуальном стиле: цельные 16:9 аниме-CG, 2-кадровая анимация речи и индивидуальные фоли-звуки." font DOSSIER_FONT_SANS size 16 line_spacing 4 color "#3a3129"
                     text "Иллюстрации созданы ИИ по авторскому референсу. Сюжет линеен и не содержит альтернативных концовок." font DOSSIER_FONT_SANS size 16 line_spacing 4 color "#3a3129"
 
                 frame:
@@ -822,7 +815,7 @@ screen dossier_left_sheet(page_idx, interactive=True):
                     hbox:
                         spacing 10
                         text "■" size 15 color "#9e102c" yalign 0.5
-                        text "В тексте и озвучке присутствует ненормативная лексика." font DOSSIER_FONT_SANS_BOLD size 15 color "#8b0f27" yalign 0.5
+                        text "В тексте присутствует ненормативная лексика." font DOSSIER_FONT_SANS_BOLD size 15 color "#8b0f27" yalign 0.5
 
         use dossier_page_footer_left(page_idx, interactive)
 
@@ -883,7 +876,7 @@ screen dossier_right_sheet(page_idx, interactive=True):
                     spacing 6
                     use dossier_index_row("02", "Выбрать главу", "Кадровое решение / Трибунал / Ламперуж и Сович", 1, interactive)
                     use dossier_index_row("03", "Загрузить сохранение", "Архив записей и автосохранения", 2, interactive)
-                    use dossier_index_row("04", "Настройки", "Экран, текст, звук и озвучка", 3, interactive)
+                    use dossier_index_row("04", "Настройки", "Экран, текст, музыка и звуки", 3, interactive)
                     use dossier_index_row("05", "Об игре", "Журнал УВС–19F, управление и лицензия", 4, interactive)
 
                 add Solid("#c2b49e") xysize (576, 1)
@@ -987,7 +980,7 @@ screen dossier_right_sheet(page_idx, interactive=True):
                 xpos 48 ypos 38 xsize 576 spacing 18
                 use dossier_page_header("АУДИОКАНАЛЫ", "УВС–19F")
 
-                text "Звук и озвучка" font DOSSIER_FONT_SERIF_BOLD size 29 color "#1b1613"
+                text "Музыка и звуки" font DOSSIER_FONT_SERIF_BOLD size 29 color "#1b1613"
 
                 if config.has_music:
                     vbox:
@@ -1011,21 +1004,6 @@ screen dossier_right_sheet(page_idx, interactive=True):
                         bar:
                             style "dossier_bar"
                             value Preference("sound volume")
-
-                if config.has_voice:
-                    vbox:
-                        spacing 6
-                        hbox:
-                            xsize 576
-                            text "ГРОМКОСТЬ ГОЛОСА" style "dossier_pref_section" yalign 0.5
-                            textbutton "Тест":
-                                style "dossier_mini_btn"
-                                xalign 1.0
-                                sensitive interactive
-                                action Function(dossier_test_voice)
-                        bar:
-                            style "dossier_bar"
-                            value Preference("voice volume")
 
                 textbutton "Выключить весь звук":
                     style "dossier_toggle_btn"

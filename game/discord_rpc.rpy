@@ -460,8 +460,8 @@ init python:
         if not (
             renpy.get_screen("say")
             or renpy.get_screen("scene_header")
+            or renpy.get_screen("vn_intertitle")
             or renpy.get_screen("ch3_intertitle")
-            or renpy.get_screen("cast_stage")
         ):
             return
 

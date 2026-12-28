@@ -181,8 +181,8 @@ label chapter_three:
     hide screen scene_header
     window hide
 
-    $ story_music = "audio/soundtrack.mp3"
-    play music story_music loop fadeout 0.6 fadein 1.6 volume 0.34
+    $ story_music = "audio/ch3-act1-morning-brief.mp3"
+    play music story_music loop fadeout 0.8 fadein 1.6 volume 0.34
 
     # Opening Chapter Card
     scene black
@@ -254,6 +254,8 @@ label chapter_three:
     # ==========================================================================
     # АКТ II. ОБЫЧНЫЙ ДЕНЬ В УВС-19F
     # ==========================================================================
+    $ story_music = "audio/ch3-act2-facility-routine.mp3"
+    play music story_music loop fadeout 1.2 fadein 1.6 volume 0.34
     show screen scene_header("ГЕНЕТИЧЕСКОЕ КРЫЛО · ЛАБОРАТОРИЯ №4")
     play ambience "audio/ch3-lab-amb.wav" loop fadein 0.7 volume 0.55
     scene ch3_a2_01_lab4
@@ -330,8 +332,8 @@ label chapter_three:
     window hide
     hide screen scene_header
     stop ambience fadeout 0.5
-    $ story_music = "audio/corridor-after-the-hearing.mp3"
-    play music story_music loop fadeout 0.6 fadein 1.2 volume 0.36
+    $ story_music = "audio/ch3-act3-corridor-duel.mp3"
+    play music story_music loop fadeout 1.0 fadein 1.4 volume 0.34
     play ambience "audio/ch3-corridor-amb.wav" loop fadein 0.8 volume 0.55
 
     # Установочный кадр — длинный коридор, Сович идёт издалека навстречу!
@@ -477,6 +479,8 @@ label chapter_three:
     # ==========================================================================
     window hide
     stop ambience fadeout 0.5
+    $ story_music = "audio/ch3-act4-internal-call.mp3"
+    play music story_music loop fadeout 1.0 fadein 1.4 volume 0.34
     show screen scene_header("КАБИНЕТ ГЛАВЫ НАУЧНОЙ СЛУЖБЫ · УВС–19F")
     play ambience "audio/ch3-office-amb.wav" loop fadein 0.8 volume 0.60
     play sound "audio/ch3-door-close-chair.wav"
@@ -548,7 +552,8 @@ label chapter_three:
     narrator "Несколько секунд Уильям сидел совершенно неподвижно, глядя на чёрный корпус телефона." id ch3_45_024
 
     play sound "audio/ch3-chair-roll-back.wav"
-    play music "audio/soundtrack.mp3" loop fadein 2.4 volume 0.30
+    $ story_music = "audio/ch3-act5-old-photo.mp3"
+    play music story_music loop fadein 2.4 volume 0.34
     scene ch3_45_06_awards_wall
     with Dissolve(0.38)
     narrator "Потом упёрся носком ботинка в пол и медленно откатился на кресле от стола. Его взгляд скользнул вверх — на противоположную стену кабинета." id ch3_45_025
