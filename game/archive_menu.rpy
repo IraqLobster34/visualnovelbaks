@@ -42,10 +42,71 @@ init python:
 
     dossier_open = False
     dossier_page = 0
+    dossier_pending_page = None
     dossier_anim_mode = None      # None | "opening" | "closing" | "flip_next" | "flip_prev"
     dossier_anim_from = 0
     dossier_anim_to = 0
     dossier_anim_token = 0
+    dossier_preview_token = 0
+
+    def dossier_on_menu_show():
+        global dossier_open, dossier_page, dossier_anim_mode
+        global dossier_anim_from, dossier_anim_to
+        pending = renpy.session.pop("dossier_pending_page", None)
+        if pending is not None:
+            target = max(0, min(len(DOSSIER_TABS) - 1, int(pending)))
+            dossier_open = True
+            dossier_page = target
+            dossier_anim_mode = None
+            dossier_anim_from = target
+            dossier_anim_to = target
+        elif getattr(persistent, "auto_open_dossier", False):
+            dossier_open = True
+            dossier_page = 0
+            dossier_anim_mode = None
+            dossier_anim_from = 0
+            dossier_anim_to = 0
+        else:
+            dossier_reset_state()
+
+    def dossier_open_chapters_menu():
+        renpy.session["dossier_pending_page"] = 1
+
+    def dossier_toggle_auto_open():
+        persistent.auto_open_dossier = not getattr(persistent, "auto_open_dossier", False)
+        renpy.save_persistent()
+        renpy.restart_interaction()
+
+    def dossier_replay_preview():
+        global dossier_preview_token
+        dossier_preview_token += 1
+        renpy.restart_interaction()
+
+    def dossier_chapter_done(num):
+        done = getattr(persistent, "chapters_completed", None) or []
+        return num in done
+
+    def dossier_hyperlink_styler(target):
+        return style.dossier_hyperlink_text
+
+    def dossier_text_speed_label():
+        cps = int(round(_preferences.text_cps))
+        if cps <= 0:
+            return "Мгновенно"
+        return f"{cps} симв/с"
+
+    def dossier_afm_label():
+        return f"{int(round(_preferences.afm_time))} с"
+
+    def dossier_mixer_pct(mixer_name):
+        if _preferences.mute.get(mixer_name, False):
+            return "ВЫКЛ"
+        val = int(round(_preferences.get_mixer(mixer_name) * 100))
+        return f"{val}%"
+
+    def dossier_textbox_opacity_pct():
+        val = getattr(persistent, "textbox_opacity", 0.88)
+        return f"{int(round(val * 100))}%"
 
     def dossier_reset_state():
         global dossier_open, dossier_page, dossier_anim_mode
@@ -194,18 +255,19 @@ transform dossier_closed_hover:
     on idle:
         easeout 0.22 rotate -1.6 zoom 1.0 yoffset 0
 
-transform dossier_closed_shadow_hover:
+transform dossier_closed_shadow_idle:
     subpixel True
     rotate_pad False
     anchor (0.5, 0.5)
     pos (968, 552)
-    rotate -1.6
-    zoom 1.0
-    alpha 0.92
-    on hover:
-        easeout 0.18 rotate -0.4 zoom 1.024 yoffset 4 alpha 0.78
-    on idle:
-        easeout 0.22 rotate -1.6 zoom 1.0 yoffset 0 alpha 0.92
+    easeout 0.22 rotate -1.6 zoom 1.0 yoffset 0 alpha 0.92
+
+transform dossier_closed_shadow_lifted:
+    subpixel True
+    rotate_pad False
+    anchor (0.5, 0.5)
+    pos (968, 552)
+    easeout 0.18 rotate -0.4 zoom 1.024 yoffset 4 alpha 0.78
 
 transform dossier_prompt_pulse:
     alpha 0.78
@@ -544,15 +606,6 @@ screen dossier_page_footer_left(page_idx, interactive=True):
                 spacing 8
                 text "‹" style "dossier_corner_btn_text" size 24
                 text "Предыдущий лист" style "dossier_corner_btn_text" yalign 0.5
-    elif interactive:
-        button:
-            xpos 36 ypos 804
-            style "dossier_corner_btn"
-            action Function(dossier_close_folder)
-            hbox:
-                spacing 8
-                text "‹" style "dossier_corner_btn_text" size 24
-                text "Закрыть папку" style "dossier_corner_btn_text" yalign 0.5
 
 
 screen dossier_page_footer_right(page_idx, interactive=True):
@@ -602,7 +655,7 @@ screen dossier_left_sheet(page_idx, interactive=True):
                             hbox:
                                 xsize 296
                                 text "ГЛАВ В ДЕЛЕ" style "dossier_kv_key" yalign 0.5
-                                text "3 доступно" style "dossier_kv_val" xalign 1.0 yalign 0.5
+                                text "Главы I–III" style "dossier_kv_val" xalign 1.0 yalign 0.5
                             hbox:
                                 xsize 296
                                 text "СТАТУС" style "dossier_kv_key" yalign 0.5
@@ -658,7 +711,15 @@ screen dossier_left_sheet(page_idx, interactive=True):
                         add "gui/dossier/chapter1-thumb.png" yalign 0.5
                         vbox:
                             xsize 264 spacing 8 yalign 0.5
-                            text "ГЛАВА 01  ·  ДОСТУПНА" font DOSSIER_FONT_SANS_BOLD size 13 color "#9e102c" kerning 1
+                            hbox:
+                                xsize 264
+                                text ("ГЛАВА 01" if dossier_chapter_done(1) else "ГЛАВА 01  ·  ДОСТУПНА") font DOSSIER_FONT_SANS_BOLD size 12 color "#9e102c" kerning 1 yalign 0.5
+                                if dossier_chapter_done(1):
+                                    frame:
+                                        xalign 1.0 yalign 0.5
+                                        padding (8, 2)
+                                        background Solid("#9e102c")
+                                        text "ИЗУЧЕНО" font DOSSIER_FONT_SANS_BOLD size 10 color "#fff7ef" kerning 1
                             text "Кадровое решение" font DOSSIER_FONT_SERIF_BOLD size 24 color "#1b1613"
                             text "Разговор в кабинете директора." font DOSSIER_FONT_SANS size 16 color "#4b4137" line_spacing 3
                             null height 4
@@ -678,7 +739,15 @@ screen dossier_left_sheet(page_idx, interactive=True):
                         add "gui/dossier/chapter2-thumb.png" yalign 0.5
                         vbox:
                             xsize 264 spacing 8 yalign 0.5
-                            text "ГЛАВА 02  ·  ДОСТУПНА" font DOSSIER_FONT_SANS_BOLD size 13 color "#9e102c" kerning 1
+                            hbox:
+                                xsize 264
+                                text ("ГЛАВА 02" if dossier_chapter_done(2) else "ГЛАВА 02  ·  ДОСТУПНА") font DOSSIER_FONT_SANS_BOLD size 12 color "#9e102c" kerning 1 yalign 0.5
+                                if dossier_chapter_done(2):
+                                    frame:
+                                        xalign 1.0 yalign 0.5
+                                        padding (8, 2)
+                                        background Solid("#9e102c")
+                                        text "ИЗУЧЕНО" font DOSSIER_FONT_SANS_BOLD size 10 color "#fff7ef" kerning 1
                             text "Внутренний Трибунал" font DOSSIER_FONT_SERIF_BOLD size 24 color "#1b1613"
                             text "Заседание в переговорной Б-4." font DOSSIER_FONT_SANS size 16 color "#4b4137" line_spacing 3
                             null height 4
@@ -691,7 +760,7 @@ screen dossier_left_sheet(page_idx, interactive=True):
                     xsize 576
                     padding (16, 12)
                     background Solid("#e2d7c2b0")
-                    text "Совет: «Начать историю» на первом листе запускает Главу 01 и плавно ведёт к Главе 02." font DOSSIER_FONT_SANS size 15 color "#52463a"
+                    text "Совет: «Начать историю» на первом листе запускает Главу 01 и последовательно ведёт через все три доступные главы." font DOSSIER_FONT_SANS size 15 color "#52463a"
 
         elif page_idx == 2:
             # SPREAD 2 LEFT — Save Slots 1..3
@@ -712,17 +781,17 @@ screen dossier_left_sheet(page_idx, interactive=True):
         elif page_idx == 3:
             # SPREAD 3 LEFT — Display, Skip, Text Speed, Auto-Forward
             vbox:
-                xpos 48 ypos 38 xsize 576 spacing 20
+                xpos 48 ypos 38 xsize 576 spacing 16
                 use dossier_page_header("ПАРАМЕТРЫ СИСТЕМЫ", "ЛИСТ 04 / 05")
 
-                text "Экран и чтение" font DOSSIER_FONT_SERIF_BOLD size 29 color "#1b1613"
+                text "Экран и чтение" font DOSSIER_FONT_SERIF_BOLD size 28 color "#1b1613"
 
                 if renpy.variant("pc") or renpy.variant("web"):
                     vbox:
-                        spacing 10
+                        spacing 8
                         text "РЕЖИМ ОТОБРАЖЕНИЯ" style "dossier_pref_section"
                         hbox:
-                            spacing 14
+                            spacing 12
                             textbutton "Оконный":
                                 style "dossier_toggle_btn"
                                 sensitive interactive
@@ -735,10 +804,10 @@ screen dossier_left_sheet(page_idx, interactive=True):
                                 action [Play("sound", "audio/dossier-tab.wav"), Preference("display", "fullscreen")]
 
                 vbox:
-                    spacing 10
+                    spacing 8
                     text "ПОВЕДЕНИЕ И АНИМАЦИИ" style "dossier_pref_section"
                     hbox:
-                        spacing 14
+                        spacing 12
                         textbutton "Пропуск непрочитанного":
                             style "dossier_toggle_btn"
                             sensitive interactive
@@ -749,12 +818,20 @@ screen dossier_left_sheet(page_idx, interactive=True):
                             sensitive interactive
                             selected (_preferences.transitions != 0)
                             action [Play("sound", "audio/dossier-tab.wav"), InvertSelected(Preference("transitions", "toggle"))]
+                    textbutton ("Открывать папку сразу при входе: ВКЛ" if persistent.auto_open_dossier else "Открывать папку сразу при входе: ВЫКЛ"):
+                        style "dossier_toggle_btn"
+                        sensitive interactive
+                        selected bool(persistent.auto_open_dossier)
+                        action [Play("sound", "audio/dossier-tab.wav"), Function(dossier_toggle_auto_open)]
 
                 add Solid("#c2b49e") xysize (576, 1)
 
                 vbox:
-                    spacing 8
-                    text "СКОРОСТЬ ТЕКСТА" style "dossier_pref_section"
+                    spacing 6
+                    hbox:
+                        xsize 576
+                        text "СКОРОСТЬ ТЕКСТА" style "dossier_pref_section" yalign 0.5
+                        text dossier_text_speed_label() style "dossier_slider_val" xalign 1.0 yalign 0.5
                     bar:
                         style "dossier_bar"
                         value Preference("text speed")
@@ -764,17 +841,23 @@ screen dossier_left_sheet(page_idx, interactive=True):
                         text "Мгновенно" style "dossier_slider_hint" xalign 1.0
 
                 vbox:
-                    spacing 8
-                    text "ЗАДЕРЖКА АВТОЧТЕНИЯ" style "dossier_pref_section"
+                    spacing 6
+                    hbox:
+                        xsize 576
+                        text "ЗАДЕРЖКА АВТОЧТЕНИЯ" style "dossier_pref_section" yalign 0.5
+                        text dossier_afm_label() style "dossier_slider_val" xalign 1.0 yalign 0.5
                     bar:
                         style "dossier_bar"
                         value Preference("auto-forward time")
-                    text "Скорость автоматического перехода к следующей реплике." font DOSSIER_FONT_SANS size 14 color "#665849"
+                    hbox:
+                        xsize 576
+                        text "Быстрее" style "dossier_slider_hint"
+                        text "Медленнее" style "dossier_slider_hint" xalign 1.0
 
                 add Solid("#c2b49e") xysize (576, 1)
 
                 vbox:
-                    spacing 8
+                    spacing 6
                     hbox:
                         xsize 576
                         text "DISCORD RICH PRESENCE" style "dossier_pref_section" yalign 0.5
@@ -881,17 +964,7 @@ screen dossier_right_sheet(page_idx, interactive=True):
 
                 add Solid("#c2b49e") xysize (576, 1)
 
-                hbox:
-                    xsize 576
-                    textbutton "Закрыть папку на столе":
-                        style "dossier_text_link"
-                        sensitive interactive
-                        action Function(dossier_close_folder)
-                    textbutton "Выйти из игры":
-                        style "dossier_text_link_danger"
-                        xalign 1.0
-                        sensitive interactive
-                        action Quit(confirm=True)
+                text "← / → — перелистывать листы  ·  Esc — закрыть папку" font DOSSIER_FONT_SANS size 14 color "#6d5e4e"
 
         elif page_idx == 1:
             # SPREAD 1 RIGHT — Chapter 3 (Unlocked Full Chapter!) + Remaining Classified Chapters
@@ -912,7 +985,15 @@ screen dossier_right_sheet(page_idx, interactive=True):
                         add "gui/dossier/chapter3-thumb.png" yalign 0.5
                         vbox:
                             xsize 264 spacing 6 yalign 0.5
-                            text "ГЛАВА 03  ·  ДОСТУПНА" font DOSSIER_FONT_SANS_BOLD size 12 color "#9e102c" kerning 1
+                            hbox:
+                                xsize 264
+                                text ("ГЛАВА 03" if dossier_chapter_done(3) else "ГЛАВА 03  ·  ДОСТУПНА") font DOSSIER_FONT_SANS_BOLD size 12 color "#9e102c" kerning 1 yalign 0.5
+                                if dossier_chapter_done(3):
+                                    frame:
+                                        xalign 1.0 yalign 0.5
+                                        padding (8, 2)
+                                        background Solid("#9e102c")
+                                        text "ИЗУЧЕНО" font DOSSIER_FONT_SANS_BOLD size 10 color "#fff7ef" kerning 1
                             text "Ламперуж и Сович" font DOSSIER_FONT_SERIF_BOLD size 23 color "#1b1613"
                             text "Научная служба, коридор зоны и старая фотография." font DOSSIER_FONT_SANS size 15 color "#4b4137" line_spacing 3
                             null height 2
@@ -948,59 +1029,67 @@ screen dossier_right_sheet(page_idx, interactive=True):
                 add Solid("#c2b49e") xysize (576, 1)
 
                 # Save page picker (Auto, Quick, 1..9)
-                hbox:
-                    xalign 0.5 spacing 6
-                    textbutton "‹":
-                        style "dossier_savepage_btn"
-                        sensitive interactive
-                        action [Play("sound", "audio/dossier-tab.wav"), FilePagePrevious()]
-                    if config.has_autosave:
-                        textbutton "А":
+                vbox:
+                    xsize 576 spacing 6
+                    hbox:
+                        xalign 0.5 spacing 6
+                        textbutton "‹":
                             style "dossier_savepage_btn"
                             sensitive interactive
-                            action [Play("sound", "audio/dossier-tab.wav"), FilePage("auto")]
-                    if config.has_quicksave:
-                        textbutton "Б":
+                            action [Play("sound", "audio/dossier-tab.wav"), FilePagePrevious()]
+                        if config.has_autosave:
+                            textbutton "А":
+                                style "dossier_savepage_btn"
+                                sensitive interactive
+                                action [Play("sound", "audio/dossier-tab.wav"), FilePage("auto")]
+                        if config.has_quicksave:
+                            textbutton "Б":
+                                style "dossier_savepage_btn"
+                                sensitive interactive
+                                action [Play("sound", "audio/dossier-tab.wav"), FilePage("quick")]
+                        for p in range(1, 10):
+                            textbutton "[p]":
+                                style "dossier_savepage_btn"
+                                sensitive interactive
+                                action [Play("sound", "audio/dossier-tab.wav"), FilePage(p)]
+                        textbutton "›":
                             style "dossier_savepage_btn"
                             sensitive interactive
-                            action [Play("sound", "audio/dossier-tab.wav"), FilePage("quick")]
-                    for p in range(1, 10):
-                        textbutton "[p]":
-                            style "dossier_savepage_btn"
-                            sensitive interactive
-                            action [Play("sound", "audio/dossier-tab.wav"), FilePage(p)]
-                    textbutton "›":
-                        style "dossier_savepage_btn"
-                        sensitive interactive
-                        action [Play("sound", "audio/dossier-tab.wav"), FilePageNext()]
+                            action [Play("sound", "audio/dossier-tab.wav"), FilePageNext()]
+                    text "А — автосохранения  ·  Б — быстрые сохранения (F5)" font DOSSIER_FONT_SANS size 13 color "#786958" xalign 0.5
 
         elif page_idx == 3:
-            # SPREAD 3 RIGHT — Audio Mixer & Controls Legend
+            # SPREAD 3 RIGHT — Audio Mixer, HUD Opacity & Live Dialogue Preview
             vbox:
-                xpos 48 ypos 38 xsize 576 spacing 18
-                use dossier_page_header("АУДИОКАНАЛЫ", "УВС–19F")
+                xpos 48 ypos 38 xsize 576 spacing 14
+                use dossier_page_header("АУДИО И ИНТЕРФЕЙС", "УВС–19F")
 
-                text "Музыка и звуки" font DOSSIER_FONT_SERIF_BOLD size 29 color "#1b1613"
+                text "Звук и окно диалога" font DOSSIER_FONT_SERIF_BOLD size 28 color "#1b1613"
 
                 if config.has_music:
                     vbox:
-                        spacing 6
-                        text "ГРОМКОСТЬ МУЗЫКИ" style "dossier_pref_section"
+                        spacing 5
+                        hbox:
+                            xsize 576
+                            text "ГРОМКОСТЬ МУЗЫКИ" style "dossier_pref_section" yalign 0.5
+                            text dossier_mixer_pct("music") style "dossier_slider_val" xalign 1.0 yalign 0.5
                         bar:
                             style "dossier_bar"
                             value Preference("music volume")
 
                 if config.has_sound:
                     vbox:
-                        spacing 6
+                        spacing 5
                         hbox:
                             xsize 576
                             text "ГРОМКОСТЬ ЗВУКОВ" style "dossier_pref_section" yalign 0.5
-                            textbutton "Тест":
-                                style "dossier_mini_btn"
-                                xalign 1.0
-                                sensitive interactive
-                                action Play("sound", "audio/dossier-stamp.wav")
+                            hbox:
+                                xalign 1.0 spacing 10
+                                text dossier_mixer_pct("sfx") style "dossier_slider_val" yalign 0.5
+                                textbutton "Тест":
+                                    style "dossier_mini_btn"
+                                    sensitive interactive
+                                    action Play("sound", "audio/dossier-stamp.wav")
                         bar:
                             style "dossier_bar"
                             value Preference("sound volume")
@@ -1013,16 +1102,65 @@ screen dossier_right_sheet(page_idx, interactive=True):
 
                 add Solid("#c2b49e") xysize (576, 1)
 
+                vbox:
+                    spacing 5
+                    hbox:
+                        xsize 576
+                        text "ПЛОТНОСТЬ ОКНА ДИАЛОГА" style "dossier_pref_section" yalign 0.5
+                        text dossier_textbox_opacity_pct() style "dossier_slider_val" xalign 1.0 yalign 0.5
+                    bar:
+                        style "dossier_bar"
+                        value FieldValue(persistent, "textbox_opacity", range=0.43, offset=0.55, step=0.05)
+                    hbox:
+                        xsize 576
+                        text "Прозрачнее" style "dossier_slider_hint"
+                        text "Плотнее" style "dossier_slider_hint" xalign 1.0
+
+                # Live mini dialogue preview
+                vbox:
+                    spacing 6
+                    hbox:
+                        xsize 576
+                        text "ПРЕДПРОСМОТР ТЕКСТА" style "dossier_pref_section" yalign 0.5
+                        textbutton "Повторить":
+                            style "dossier_mini_btn"
+                            xalign 1.0
+                            sensitive interactive
+                            action [Play("sound", "audio/dossier-tab.wav"), Function(dossier_replay_preview)]
+                    frame:
+                        xsize 576 ysize 124
+                        padding (0, 0)
+                        background Solid("#2b2621")
+                        fixed:
+                            xysize (576, 124)
+                            add Transform("images/office-scp-v2.png", size=(576, 124)) alpha 0.65
+                            add Solid("#101014") alpha persistent.textbox_opacity
+                            add Solid("#e4c49b") xysize (576, 2)
+                            vbox:
+                                xpos 18 ypos 14 xsize 540 spacing 6
+                                hbox:
+                                    spacing 8
+                                    add Solid("#e4c49b") xysize (3, 18) yalign 0.5
+                                    text "Ларри Бакс" font DOSSIER_FONT_SERIF_BOLD size 16 color "#e4c49b"
+                                if dossier_preview_token % 2 == 0:
+                                    text "«Настоящий памятник канцелярскому минимализму.»":
+                                        font DOSSIER_FONT_SANS size 16 line_spacing 4 color "#f4eee6"
+                                        slow_cps (_preferences.text_cps if _preferences.text_cps > 0 else None)
+                                else:
+                                    text "«Настоящий памятник канцелярскому минимализму.»":
+                                        font DOSSIER_FONT_SANS size 16 line_spacing 4 color "#f4eee6"
+                                        slow_cps (_preferences.text_cps if _preferences.text_cps > 0 else None)
+
                 # Compact archival controls cheat-sheet
                 frame:
                     xsize 576
-                    padding (18, 14)
+                    padding (16, 10)
                     background Solid("#e2d7c2b0")
                     vbox:
-                        spacing 6
-                        text "ПАМЯТКА УПРАВЛЕНИЯ" font DOSSIER_FONT_SANS_BOLD size 13 color "#786958" kerning 2
-                        text "Клик / Пробел / Enter — далее  ·  Колесо вверх — назад" font DOSSIER_FONT_SANS size 15 color "#342c24"
-                        text "Esc — меню  ·  H — скрыть интерфейс  ·  F — полный экран" font DOSSIER_FONT_SANS size 15 color "#342c24"
+                        spacing 4
+                        text "ПАМЯТКА УПРАВЛЕНИЯ" font DOSSIER_FONT_SANS_BOLD size 12 color "#786958" kerning 2
+                        text "Клик / Пробел — далее  ·  Колесо вверх — назад  ·  F5 — б.сохр." font DOSSIER_FONT_SANS size 13 color "#342c24"
+                        text "Esc — меню  ·  H — скрыть интерфейс  ·  F — полный экран" font DOSSIER_FONT_SANS size 13 color "#342c24"
 
         elif page_idx == 4:
             # SPREAD 4 RIGHT — Controls, Engine & License
@@ -1053,7 +1191,12 @@ screen dossier_right_sheet(page_idx, interactive=True):
                         vscrollbar_thumb Solid("#8c7c68")
                         vscrollbar_base_bar Solid("#d1c3ab")
                         vscrollbar_xsize 8
-                        text "[renpy.license!t]" font DOSSIER_FONT_SANS size 14 line_spacing 4 color "#4a4036"
+                        text "[renpy.license!t]":
+                            font DOSSIER_FONT_SANS
+                            size 14
+                            line_spacing 4
+                            color "#4a4036"
+                            hyperlink_functions (dossier_hyperlink_styler, renpy.open_url, None)
 
         use dossier_page_footer_right(page_idx, interactive)
 
@@ -1183,239 +1326,245 @@ screen dossier_index_tabs(active_page, interactive=True, animate_in=False):
 
 screen main_menu():
     tag menu
-    on "show" action [Function(mog_finish), Function(dossier_reset_state)]
+    default cover_hovered = False
+    on "show" action [Function(mog_finish), Function(dossier_on_menu_show), SetScreenVariable("cover_hovered", False)]
 
-    # Keyboard shortcuts for fast page turning & closing
-    if dossier_open and dossier_anim_mode is None:
-        key "K_RIGHT" action Function(dossier_go_page, min(len(DOSSIER_TABS) - 1, dossier_page + 1))
-        key "K_PAGEDOWN" action Function(dossier_go_page, min(len(DOSSIER_TABS) - 1, dossier_page + 1))
-        key "K_LEFT" action Function(dossier_go_page, max(0, dossier_page - 1))
-        key "K_PAGEUP" action Function(dossier_go_page, max(0, dossier_page - 1))
-        key "game_menu" action Function(dossier_escape_action)
-    elif not dossier_open and dossier_anim_mode is None:
-        key "K_RETURN" action Function(dossier_open_folder)
-        key "K_SPACE" action Function(dossier_open_folder)
-
-    # Animation completion timers
-    if dossier_anim_mode == "opening":
-        timer 0.76 action Function(dossier_finish_anim)
-    elif dossier_anim_mode == "closing":
-        timer 0.70 action Function(dossier_finish_anim)
-    elif dossier_anim_mode in ("flip_next", "flip_prev"):
-        timer 0.70 action Function(dossier_finish_anim)
-
-    # Layer 0: Top-down mahogany executive desk & warm brass lamp ambience
-    add "gui/dossier/desk-bg.png" xysize (1920, 1080)
-    add "gui/dossier/lamp-glow.png" xpos 0 ypos 0 at (dossier_lamp_breathe if _preferences.transitions else Transform(alpha=0.28))
-
-    # Subtle desk corner metadata (non-intrusive brass ink on wood)
-    text "УВС–19F  ·  v[config.version]" xpos 38 ypos 1034 font DOSSIER_FONT_SANS size 16 color "#d8c4a690"
-
-    if not dossier_open and dossier_anim_mode is None:
-        # ------------------------------------------------------------------
-        # STATE 1: CLOSED FOLDER ON THE DESK
-        # ------------------------------------------------------------------
-        add "gui/dossier/shadow-closed.png" at dossier_closed_shadow_hover
-
-        button:
-            style "dossier_closed_folder_btn"
-            xysize (700, 900)
-            at dossier_closed_hover
-            default_focus True
-            action Function(dossier_open_folder)
-            use dossier_front_cover_visual(interactive=True)
-
-        # Quick quit option in far bottom-right desk corner
-        textbutton "Выход":
-            xpos 1876 xanchor 1.0 ypos 1026
-            style "dossier_desk_btn"
-            action Quit(confirm=True)
-
-    elif dossier_anim_mode == "opening":
-        # ------------------------------------------------------------------
-        # STATE 2: 3D OPENING ANIMATION (Front cover swings open)
-        # ------------------------------------------------------------------
-        add "gui/dossier/shadow-open.png" at dossier_open_shadow_grow
-
-        # Right side of folder + Page 0 Right sliding from center to right
-        fixed:
-            xysize (700, 900)
-            at dossier_open_base_slide
-            add "gui/dossier/folder-inner-right.png"
-            add "gui/dossier/page-stack-right.png" xpos 2 ypos 16
-            fixed:
-                xpos 2 ypos 18 xysize (672, 864)
-                use dossier_right_sheet(0, interactive=False)
-
-        # Right index tabs emerging smoothly
-        use dossier_index_tabs(0, interactive=False, animate_in=True)
-
-        # 3D perspective stage for swinging cover halves
-        fixed:
-            xysize (1920, 1080)
-            at dossier_3d_stage
-            # Phase 1 swinging leaf: Front Cover (0 -> 90 deg)
-            fixed:
-                xysize (700, 900)
-                at dossier_open_cover_front
-                use dossier_front_cover_visual(interactive=False)
-
-            # Phase 2 swinging leaf: Inner Left Cover + Page 0 Left (-90 -> 0 deg)
-            fixed:
-                xysize (700, 900)
-                at dossier_open_cover_inside
-                add "gui/dossier/folder-inner-left.png"
-                add "gui/dossier/page-stack-left.png" xpos 12 ypos 16
-                fixed:
-                    xpos 26 ypos 18 xysize (672, 864)
-                    use dossier_left_sheet(0, interactive=False)
-
-    elif dossier_anim_mode == "closing":
-        # ------------------------------------------------------------------
-        # STATE 3: 3D CLOSING ANIMATION (Cover flips shut back onto desk)
-        # ------------------------------------------------------------------
-        add "gui/dossier/shadow-open.png" at dossier_close_shadow_shrink
-
-        fixed:
-            xysize (700, 900)
-            at dossier_close_base_slide
-            add "gui/dossier/folder-inner-right.png"
-            add "gui/dossier/page-stack-right.png" xpos 2 ypos 16
-            fixed:
-                xpos 2 ypos 18 xysize (672, 864)
-                use dossier_right_sheet(dossier_page, interactive=False)
-
-        fixed:
-            xysize (1920, 1080)
-            at dossier_3d_stage
-            fixed:
-                xysize (700, 900)
-                at dossier_close_cover_inside
-                add "gui/dossier/folder-inner-left.png"
-                add "gui/dossier/page-stack-left.png" xpos 12 ypos 16
-                fixed:
-                    xpos 26 ypos 18 xysize (672, 864)
-                    use dossier_left_sheet(dossier_page, interactive=False)
-
-            fixed:
-                xysize (700, 900)
-                at dossier_close_cover_front
-                use dossier_front_cover_visual(interactive=False)
-
+    if not activation_is_unlocked():
+        use activation_gate_body(from_call=False)
     else:
-        # ------------------------------------------------------------------
-        # STATE 4: OPEN DOSSIER (Idle OR Mid-Page-Flip)
-        # ------------------------------------------------------------------
-        add "gui/dossier/shadow-open.png" xpos 910 xanchor 0.5 ypos 552 yanchor 0.5
+        # Keyboard shortcuts for fast page turning & closing
+        if dossier_open and dossier_anim_mode is None:
+            key "K_RIGHT" action Function(dossier_go_page, min(len(DOSSIER_TABS) - 1, dossier_page + 1))
+            key "K_PAGEDOWN" action Function(dossier_go_page, min(len(DOSSIER_TABS) - 1, dossier_page + 1))
+            key "K_LEFT" action Function(dossier_go_page, max(0, dossier_page - 1))
+            key "K_PAGEUP" action Function(dossier_go_page, max(0, dossier_page - 1))
+            key "game_menu" action Function(dossier_escape_action)
+        elif not dossier_open and dossier_anim_mode is None:
+            key "K_RETURN" action Function(dossier_open_folder)
+            key "K_SPACE" action Function(dossier_open_folder)
 
-        # Right protruding index tabs (always interactive — switches pages!)
-        $ _active_tab = dossier_anim_to if dossier_anim_mode in ("flip_next", "flip_prev") else dossier_page
-        use dossier_index_tabs(_active_tab, interactive=True, animate_in=False)
+        # Animation completion timers
+        if dossier_anim_mode == "opening":
+            timer 0.76 action Function(dossier_finish_anim)
+        elif dossier_anim_mode == "closing":
+            timer 0.70 action Function(dossier_finish_anim)
+        elif dossier_anim_mode in ("flip_next", "flip_prev"):
+            timer 0.70 action Function(dossier_finish_anim)
 
-        # Open cardboard folder base + stacked paper edges
-        add "gui/dossier/folder-inner-left.png" xpos 210 ypos 90
-        add "gui/dossier/folder-inner-right.png" xpos 910 ypos 90
-        add "gui/dossier/page-stack-left.png" xpos 222 ypos 106
-        add "gui/dossier/page-stack-right.png" xpos 912 ypos 106
+        # Layer 0: Top-down mahogany executive desk & warm brass lamp ambience
+        add "gui/dossier/desk-bg.png" xysize (1920, 1080)
+        add "gui/dossier/lamp-glow.png" xpos 0 ypos 0 at (dossier_lamp_breathe if _preferences.transitions else Transform(alpha=0.28))
 
-        if dossier_anim_mode is None:
-            # Static interactive spread
-            fixed:
-                xpos 236 ypos 108 xysize (672, 864)
-                use dossier_left_sheet(dossier_page, interactive=True)
-            fixed:
-                xpos 912 ypos 108 xysize (672, 864)
-                use dossier_right_sheet(dossier_page, interactive=True)
-            add "gui/dossier/spine-crease.png" xpos 893 ypos 108
+        # Subtle desk corner metadata (non-intrusive brass ink on wood)
+        text "УВС–19F  ·  v[config.version]" xpos 38 ypos 1034 font DOSSIER_FONT_SANS size 16 color "#d8c4a690"
 
-        elif dossier_anim_mode == "flip_next":
-            # Static underneath: old Left page + new Right page
-            fixed:
-                xpos 236 ypos 108 xysize (672, 864)
-                use dossier_left_sheet(dossier_anim_from, interactive=False)
-            fixed:
-                xpos 912 ypos 108 xysize (672, 864)
-                use dossier_right_sheet(dossier_anim_to, interactive=False)
-            add "gui/dossier/spine-crease.png" xpos 893 ypos 108
+        if not dossier_open and dossier_anim_mode is None:
+            # ------------------------------------------------------------------
+            # STATE 1: CLOSED FOLDER ON THE DESK
+            # ------------------------------------------------------------------
+            add "gui/dossier/shadow-closed.png" at (dossier_closed_shadow_lifted if cover_hovered else dossier_closed_shadow_idle)
 
-            # Dynamic sweeping cast shadow & 3D turning leaves (parity branch resets ATL cleanly)
-            if dossier_anim_token % 2 == 0:
-                add "gui/dossier/flip-shadow-right.png" at dossier_flip_shadow_next_r
-                add "gui/dossier/flip-shadow-left.png" at dossier_flip_shadow_next_l
-                fixed:
-                    xysize (1920, 1080)
-                    at dossier_3d_stage
-                    fixed:
-                        xysize (672, 864)
-                        at dossier_leaf_right_out
-                        use dossier_right_sheet(dossier_anim_from, interactive=False)
-                    fixed:
-                        xysize (672, 864)
-                        at dossier_leaf_left_in
-                        use dossier_left_sheet(dossier_anim_to, interactive=False)
-            else:
-                add "gui/dossier/flip-shadow-right.png" at dossier_flip_shadow_next_r
-                add "gui/dossier/flip-shadow-left.png" at dossier_flip_shadow_next_l
-                fixed:
-                    xysize (1920, 1080)
-                    at dossier_3d_stage
-                    fixed:
-                        xysize (672, 864)
-                        at dossier_leaf_right_out
-                        use dossier_right_sheet(dossier_anim_from, interactive=False)
-                    fixed:
-                        xysize (672, 864)
-                        at dossier_leaf_left_in
-                        use dossier_left_sheet(dossier_anim_to, interactive=False)
+            button:
+                style "dossier_closed_folder_btn"
+                xysize (700, 900)
+                at dossier_closed_hover
+                default_focus True
+                hovered SetScreenVariable("cover_hovered", True)
+                unhovered SetScreenVariable("cover_hovered", False)
+                action Function(dossier_open_folder)
+                use dossier_front_cover_visual(interactive=True)
 
-        elif dossier_anim_mode == "flip_prev":
-            # Static underneath: new Left page + old Right page
-            fixed:
-                xpos 236 ypos 108 xysize (672, 864)
-                use dossier_left_sheet(dossier_anim_to, interactive=False)
-            fixed:
-                xpos 912 ypos 108 xysize (672, 864)
-                use dossier_right_sheet(dossier_anim_from, interactive=False)
-            add "gui/dossier/spine-crease.png" xpos 893 ypos 108
-
-            if dossier_anim_token % 2 == 0:
-                add "gui/dossier/flip-shadow-left.png" at dossier_flip_shadow_prev_l
-                add "gui/dossier/flip-shadow-right.png" at dossier_flip_shadow_prev_r
-                fixed:
-                    xysize (1920, 1080)
-                    at dossier_3d_stage
-                    fixed:
-                        xysize (672, 864)
-                        at dossier_leaf_left_out
-                        use dossier_left_sheet(dossier_anim_from, interactive=False)
-                    fixed:
-                        xysize (672, 864)
-                        at dossier_leaf_right_in
-                        use dossier_right_sheet(dossier_anim_to, interactive=False)
-            else:
-                add "gui/dossier/flip-shadow-left.png" at dossier_flip_shadow_prev_l
-                add "gui/dossier/flip-shadow-right.png" at dossier_flip_shadow_prev_r
-                fixed:
-                    xysize (1920, 1080)
-                    at dossier_3d_stage
-                    fixed:
-                        xysize (672, 864)
-                        at dossier_leaf_left_out
-                        use dossier_left_sheet(dossier_anim_from, interactive=False)
-                    fixed:
-                        xysize (672, 864)
-                        at dossier_leaf_right_in
-                        use dossier_right_sheet(dossier_anim_to, interactive=False)
-
-        # Desk-level quick controls (Close folder / Quit) tucked in far bottom-right
-        hbox:
-            xpos 1876 xanchor 1.0 ypos 1024 spacing 24
-            textbutton "Закрыть папку":
-                style "dossier_desk_btn"
-                action Function(dossier_close_folder)
+            # Quick quit option in far bottom-right desk corner
             textbutton "Выход":
+                xpos 1876 xanchor 1.0 ypos 1026
                 style "dossier_desk_btn"
                 action Quit(confirm=True)
+
+        elif dossier_anim_mode == "opening":
+            # ------------------------------------------------------------------
+            # STATE 2: 3D OPENING ANIMATION (Front cover swings open)
+            # ------------------------------------------------------------------
+            add "gui/dossier/shadow-open.png" at dossier_open_shadow_grow
+
+            # Right side of folder + Page 0 Right sliding from center to right
+            fixed:
+                xysize (700, 900)
+                at dossier_open_base_slide
+                add "gui/dossier/folder-inner-right.png"
+                add "gui/dossier/page-stack-right.png" xpos 2 ypos 16
+                fixed:
+                    xpos 2 ypos 18 xysize (672, 864)
+                    use dossier_right_sheet(0, interactive=False)
+
+            # Right index tabs emerging smoothly
+            use dossier_index_tabs(0, interactive=False, animate_in=True)
+
+            # 3D perspective stage for swinging cover halves
+            fixed:
+                xysize (1920, 1080)
+                at dossier_3d_stage
+                # Phase 1 swinging leaf: Front Cover (0 -> 90 deg)
+                fixed:
+                    xysize (700, 900)
+                    at dossier_open_cover_front
+                    use dossier_front_cover_visual(interactive=False)
+
+                # Phase 2 swinging leaf: Inner Left Cover + Page 0 Left (-90 -> 0 deg)
+                fixed:
+                    xysize (700, 900)
+                    at dossier_open_cover_inside
+                    add "gui/dossier/folder-inner-left.png"
+                    add "gui/dossier/page-stack-left.png" xpos 12 ypos 16
+                    fixed:
+                        xpos 26 ypos 18 xysize (672, 864)
+                        use dossier_left_sheet(0, interactive=False)
+
+        elif dossier_anim_mode == "closing":
+            # ------------------------------------------------------------------
+            # STATE 3: 3D CLOSING ANIMATION (Cover flips shut back onto desk)
+            # ------------------------------------------------------------------
+            add "gui/dossier/shadow-open.png" at dossier_close_shadow_shrink
+
+            fixed:
+                xysize (700, 900)
+                at dossier_close_base_slide
+                add "gui/dossier/folder-inner-right.png"
+                add "gui/dossier/page-stack-right.png" xpos 2 ypos 16
+                fixed:
+                    xpos 2 ypos 18 xysize (672, 864)
+                    use dossier_right_sheet(dossier_page, interactive=False)
+
+            fixed:
+                xysize (1920, 1080)
+                at dossier_3d_stage
+                fixed:
+                    xysize (700, 900)
+                    at dossier_close_cover_inside
+                    add "gui/dossier/folder-inner-left.png"
+                    add "gui/dossier/page-stack-left.png" xpos 12 ypos 16
+                    fixed:
+                        xpos 26 ypos 18 xysize (672, 864)
+                        use dossier_left_sheet(dossier_page, interactive=False)
+
+                fixed:
+                    xysize (700, 900)
+                    at dossier_close_cover_front
+                    use dossier_front_cover_visual(interactive=False)
+
+        else:
+            # ------------------------------------------------------------------
+            # STATE 4: OPEN DOSSIER (Idle OR Mid-Page-Flip)
+            # ------------------------------------------------------------------
+            add "gui/dossier/shadow-open.png" xpos 910 xanchor 0.5 ypos 552 yanchor 0.5
+
+            # Right protruding index tabs (always interactive — switches pages!)
+            $ _active_tab = dossier_anim_to if dossier_anim_mode in ("flip_next", "flip_prev") else dossier_page
+            use dossier_index_tabs(_active_tab, interactive=True, animate_in=False)
+
+            # Open cardboard folder base + stacked paper edges
+            add "gui/dossier/folder-inner-left.png" xpos 210 ypos 90
+            add "gui/dossier/folder-inner-right.png" xpos 910 ypos 90
+            add "gui/dossier/page-stack-left.png" xpos 222 ypos 106
+            add "gui/dossier/page-stack-right.png" xpos 912 ypos 106
+
+            if dossier_anim_mode is None:
+                # Static interactive spread
+                fixed:
+                    xpos 236 ypos 108 xysize (672, 864)
+                    use dossier_left_sheet(dossier_page, interactive=True)
+                fixed:
+                    xpos 912 ypos 108 xysize (672, 864)
+                    use dossier_right_sheet(dossier_page, interactive=True)
+                add "gui/dossier/spine-crease.png" xpos 893 ypos 108
+
+            elif dossier_anim_mode == "flip_next":
+                # Static underneath: old Left page + new Right page
+                fixed:
+                    xpos 236 ypos 108 xysize (672, 864)
+                    use dossier_left_sheet(dossier_anim_from, interactive=False)
+                fixed:
+                    xpos 912 ypos 108 xysize (672, 864)
+                    use dossier_right_sheet(dossier_anim_to, interactive=False)
+                add "gui/dossier/spine-crease.png" xpos 893 ypos 108
+
+                # Dynamic sweeping cast shadow & 3D turning leaves (parity branch resets ATL cleanly)
+                if dossier_anim_token % 2 == 0:
+                    add "gui/dossier/flip-shadow-right.png" at dossier_flip_shadow_next_r
+                    add "gui/dossier/flip-shadow-left.png" at dossier_flip_shadow_next_l
+                    fixed:
+                        xysize (1920, 1080)
+                        at dossier_3d_stage
+                        fixed:
+                            xysize (672, 864)
+                            at dossier_leaf_right_out
+                            use dossier_right_sheet(dossier_anim_from, interactive=False)
+                        fixed:
+                            xysize (672, 864)
+                            at dossier_leaf_left_in
+                            use dossier_left_sheet(dossier_anim_to, interactive=False)
+                else:
+                    add "gui/dossier/flip-shadow-right.png" at dossier_flip_shadow_next_r
+                    add "gui/dossier/flip-shadow-left.png" at dossier_flip_shadow_next_l
+                    fixed:
+                        xysize (1920, 1080)
+                        at dossier_3d_stage
+                        fixed:
+                            xysize (672, 864)
+                            at dossier_leaf_right_out
+                            use dossier_right_sheet(dossier_anim_from, interactive=False)
+                        fixed:
+                            xysize (672, 864)
+                            at dossier_leaf_left_in
+                            use dossier_left_sheet(dossier_anim_to, interactive=False)
+
+            elif dossier_anim_mode == "flip_prev":
+                # Static underneath: new Left page + old Right page
+                fixed:
+                    xpos 236 ypos 108 xysize (672, 864)
+                    use dossier_left_sheet(dossier_anim_to, interactive=False)
+                fixed:
+                    xpos 912 ypos 108 xysize (672, 864)
+                    use dossier_right_sheet(dossier_anim_from, interactive=False)
+                add "gui/dossier/spine-crease.png" xpos 893 ypos 108
+
+                if dossier_anim_token % 2 == 0:
+                    add "gui/dossier/flip-shadow-left.png" at dossier_flip_shadow_prev_l
+                    add "gui/dossier/flip-shadow-right.png" at dossier_flip_shadow_prev_r
+                    fixed:
+                        xysize (1920, 1080)
+                        at dossier_3d_stage
+                        fixed:
+                            xysize (672, 864)
+                            at dossier_leaf_left_out
+                            use dossier_left_sheet(dossier_anim_from, interactive=False)
+                        fixed:
+                            xysize (672, 864)
+                            at dossier_leaf_right_in
+                            use dossier_right_sheet(dossier_anim_to, interactive=False)
+                else:
+                    add "gui/dossier/flip-shadow-left.png" at dossier_flip_shadow_prev_l
+                    add "gui/dossier/flip-shadow-right.png" at dossier_flip_shadow_prev_r
+                    fixed:
+                        xysize (1920, 1080)
+                        at dossier_3d_stage
+                        fixed:
+                            xysize (672, 864)
+                            at dossier_leaf_left_out
+                            use dossier_left_sheet(dossier_anim_from, interactive=False)
+                        fixed:
+                            xysize (672, 864)
+                            at dossier_leaf_right_in
+                            use dossier_right_sheet(dossier_anim_to, interactive=False)
+
+            # Desk-level quick controls (Close folder / Quit) tucked in far bottom-right
+            hbox:
+                xpos 1876 xanchor 1.0 ypos 1024 spacing 24
+                textbutton "Закрыть папку":
+                    style "dossier_desk_btn"
+                    action Function(dossier_close_folder)
+                textbutton "Выход":
+                    style "dossier_desk_btn"
+                    action Quit(confirm=True)
 
 
 ################################################################################
@@ -1559,6 +1708,17 @@ style dossier_slider_hint is text:
     font DOSSIER_FONT_SANS
     size 13
     color "#786958"
+
+style dossier_slider_val is text:
+    font DOSSIER_FONT_SANS_BOLD
+    size 13
+    color "#9e102c"
+
+style dossier_hyperlink_text is text:
+    font DOSSIER_FONT_SANS_BOLD
+    color "#9e102c"
+    hover_color "#bc1738"
+    underline True
 
 style dossier_tab_button is button:
     padding (0, 0)

@@ -6,23 +6,36 @@
 ## анимирует именно того персонажа, который говорит в текущий момент.
 ################################################################################
 
-image ch1_01_enter = vn_cg_static(
+image ch1_00_before_entry = vn_cg_static("images/ch1_full/c1_00_before_entry.png")
+image ch1_01_enter = vn_cg_ensemble(
     "images/ch1_full/c1_01_office_enter.png",
+    {
+        "bucks": "images/ch1_full/c1_01_office_enter_bucks_open.png",
+        "brando": "images/ch1_full/c1_01_office_enter_brando_open.png",
+    },
     fallback_path="images/office-scp-v2.png",
 )
+define ch1_calm_cels = {
+    "bucks": "images/ch1_full/c1_02_trio_calm_bucks_open.png",
+    "brando": "images/ch1_full/c1_02_trio_calm_brando_open.png",
+    "more": "images/ch1_full/c1_02_trio_calm_more_open.png",
+}
 image ch1_02_trio_calm = vn_cg_ensemble(
     "images/ch1_full/c1_02_trio_calm_base.png",
-    {
-        "bucks": "images/ch1_full/c1_02_trio_calm_bucks_open.png",
-        "brando": "images/ch1_full/c1_02_trio_calm_brando_open.png",
-        "more": "images/ch1_full/c1_02_trio_calm_more_open.png",
-    },
+    ch1_calm_cels,
     fallback_path="images/ch1_full/c1_01_office_enter.png",
 )
+image ch1_02_trio_pen_down = "ch1_02_trio_calm"
 image ch1_03_notice = vn_cg_static(
     "images/ch1_full/c1_03_notice_closeup.png",
     fallback_path="images/ch1_full/c1_02_trio_calm_base.png",
 )
+image ch1_03_notice_in_hand = "ch1_03_notice"
+image ch1_03_notice_pocket = vn_cg_static(
+    "images/ch1_full/c1_03_notice_pocket.png",
+    fallback_path="images/ch1_full/c1_04_trio_tense_base.png",
+)
+image ch1_trio_standing = "ch1_02_trio_calm"
 image ch1_04_trio_tense = vn_cg_ensemble(
     "images/ch1_full/c1_04_trio_tense_base.png",
     {
@@ -31,6 +44,15 @@ image ch1_04_trio_tense = vn_cg_ensemble(
         "more": "images/ch1_full/c1_04_trio_tense_more_open.png",
     },
     fallback_path="images/ch1_full/c1_02_trio_calm_base.png",
+)
+image ch1_04_after_fold = vn_cg_ensemble(
+    "images/ch1_full/c1_04_after_fold_base.png",
+    {
+        "bucks": "images/ch1_full/c1_04_trio_tense_bucks_open.png",
+        "brando": "images/ch1_full/c1_04_trio_tense_brando_open.png",
+        "more": "images/ch1_full/c1_04_trio_tense_more_open.png",
+    },
+    fallback_path="images/ch1_full/c1_04_trio_tense_base.png",
 )
 image ch1_05_window_trio = vn_cg_ensemble(
     "images/ch1_full/c1_05_window_trio_base.png",
@@ -41,6 +63,7 @@ image ch1_05_window_trio = vn_cg_ensemble(
     },
     fallback_path="images/ch1_full/c1_04_trio_tense_base.png",
 )
+image ch1_05_more_exchange = "ch1_05_window_trio"
 image ch1_06_desk_slam = vn_cg_static(
     "images/ch1_full/c1_06_desk_slam.png",
     fallback_path="images/ch1_full/c1_04_trio_tense_base.png",
@@ -62,6 +85,7 @@ image ch1_08_door_parting = vn_cg_ensemble(
     },
     fallback_path="images/ch1_full/c1_04_trio_tense_base.png",
 )
+image ch1_08_door_closed = "ch1_08_door_parting"
 image ch1_09_aftermath_duo = vn_cg_ensemble(
     "images/ch1_full/c1_09_aftermath_duo_base.png",
     {
@@ -78,6 +102,12 @@ image ch1_11_intercom_post2 = vn_cg_static(
     "images/ch1_full/c1_11_intercom_post2.png",
     fallback_path="images/ch1_full/c1_01_office_enter.png",
 )
+image ch1_11_intercom_reply = vn_cg_talk(
+    "brando",
+    "images/ch1_full/c1_11_intercom_reply.png",
+    "images/ch1_full/c1_11_intercom_reply_open.png",
+)
+image ch1_11_intercom_idle = vn_cg_static("images/ch1_full/c1_11_intercom_idle.png")
 image ch1_12_brando_end = vn_cg_talk(
     "brando",
     "images/ch1_full/c1_12_brando_alone_end_closed.png",
@@ -87,6 +117,8 @@ image ch1_12_brando_end = vn_cg_talk(
 
 
 label start:
+    if not activation_is_unlocked():
+        call screen activation_gate
     $ active_speaker = ""
     $ vn_speaking_actor = ""
     $ chapter = "ГЛАВА 1 · КАДРОВОЕ РЕШЕНИЕ"
@@ -104,14 +136,15 @@ label start:
 
     show screen scene_header("КАБИНЕТ ДИРЕКТОРА · 19:14")
     play ambience "audio/ch1-office-amb.wav" loop fadein 0.8 volume 0.58
-    play sound "audio/ch1-door-open.wav"
-    scene ch1_01_enter
+    scene ch1_00_before_entry
     with Fade(0.35, 0.15, 0.55)
     window show
 
     narrator "В кабинете директора Участка Временного Содержания 19F пахло старым деревом, остывшим кофе и тем особым вечерним покоем, который наступает только через час после конца смены." id ch1_001
     narrator "За высоким окном догорали фиолетовые сумерки. По ту сторону колючего периметра ровно горели прожекторы сторожевой вышки, отбрасывая на стекло слабые холодные блики." id ch1_002
     narrator "На тёмной ореховой стене позади директорского кресла тускло поблёскивала латунная эмблема Фонда с короткой маркировкой «19F». Под ней, в жёлтом круге настольной лампы, Молли Брандо разбирала вечерние сводки." id ch1_003
+    play sound "audio/ch1-door-open.wav"
+    scene ch1_01_enter with None
     narrator "Тяжёлая дверь кабинета отворилась без стука — тихо, почти невесомо, будто вошедший заранее знал, какая именно петля не скрипнет." id ch1_004
     narrator "Ларри Бакс остановился в шаге от порога. В пальцах он держал аккуратно сложенный вдвое казённый бланк." id ch1_005
     bucks "Добрый вечер, Молли." id ch1_006
@@ -125,21 +158,17 @@ label start:
     bucks "Вот именно оно." id ch1_014
     brando "Ты получил уведомление." id ch1_015
 
-    scene ch1_03_notice
-    with Dissolve(0.22)
     bucks "Сегодня утром. Замечательный документ, должен сказать. «По результатам рассмотрения кандидатуры принято решение об отказе в назначении»." id ch1_016
     narrator "Бакс легко крутанул бланк между пальцами, рассматривая формулировку с видом ценителя на аукционе." id ch1_017
     bucks "Ни одного лишнего слова, ни намёка на человеческое участие. Настоящий памятник канцелярскому минимализму." id ch1_018
 
-    scene ch1_01_enter
-    with Dissolve(0.20)
     brando "Ларри, если ты пришёл спорить о назначении..." id ch1_019
     bucks "Боже, Молли, столько лет бок о бок, а ты до сих пор читаешь меня как открытую книгу." id ch1_020
     brando "Не начинай." id ch1_021
     bucks "Я ещё даже дверь не закрыл." id ch1_022
 
     play sound "audio/ch1-door-close.wav"
-    scene ch1_02_trio_calm
+    scene ch1_trio_standing
     with Dissolve(0.28)
     narrator "Бакс сделал шаг внутрь, аккуратно прикрыл за собой массивную створку — и его взгляд, скользнув к высокому окну, тут же наткнулся на третьего человека в комнате." id ch1_023
     narrator "В кожаном кресле у стекла, прямо и собранно, как на предполётном инструктаже, сидел Александр Морэ. Тонкие прямоугольные очки ловили сумеречный свет с периметра." id ch1_024
@@ -151,8 +180,10 @@ label start:
     bucks "Безусловно. Маленькая деталь лишь в том, что один из нас сидит в кресле начальника ОВС, а другой всё ещё пытается понять, каким ветром его оттуда сдуло." id ch1_030
     brando "Ларри. Сядь." id ch1_031
 
-    play sound "audio/ch1-chair-sit.wav"
     bucks "С превеликим удовольствием." id ch1_032
+    play sound "audio/ch1-chair-sit.wav"
+    scene ch1_02_trio_calm
+    with Dissolve(0.24)
     narrator "Он неторопливо опустился в посетительское кресло напротив стола, положил сложенное уведомление точно по центру лакированной столешницы и несколько секунд молча изучал лицо директора." id ch1_033
     narrator "Ручка зажата чуть крепче обычного. Кружка кофе слева остыла ещё до заката — тонкая плёнка на поверхности. Под глазами — свежие тени, которые не скрывает даже тёплый свет лампы." id ch1_034
 
@@ -164,6 +195,7 @@ label start:
     bucks "Молли, мы оба окончили приличные университеты. Не заставляй меня терять веру в высшее образование." id ch1_038
 
     play sound "audio/ch1-pen-down.wav"
+    scene ch1_02_trio_pen_down with None
     narrator "Брандо отложила ручку. Металл сухо стукнул о деревянный поднос." id ch1_039
     brando "Твою кандидатуру рассмотрели, Ларри. Я приняла решение в пользу Александра." id ch1_040
     bucks "Результат я уже прочитал утром на казённом бланке. Меня интересует уравнение, из которого он получился." id ch1_041
@@ -222,8 +254,6 @@ label start:
     brando "Ты его заслужил." id ch1_091
     bucks "Тогда почему не доверяешь мне руководство?" id ch1_092
 
-    scene ch1_04_trio_tense
-    with Dissolve(0.24)
     brando "Потому что я не имею права рисковать работой целой службы ради твоих личных амбиций!" id ch1_093
     narrator "Слово вылетело быстрее, чем она успела его остановить. Бакс медленно выпрямился в кресле." id ch1_094
     bucks "«Рисковать»? Не «сомневаться», не «сравнивать кандидатов». Именно «рисковать» — будто моя подпись на бланке ОВС способна взорвать Участок." id ch1_095
@@ -245,14 +275,16 @@ label start:
     more "Нет. Но я не думаю..." id ch1_111
     bucks "Благодарю. Это ведь ты сама сейчас произнесла, Молли. Любопытно, почему именно эта мысль пришла тебе в голову первой." id ch1_112
     brando "Потому что ты пытаешься выставить меня предвзятой! Ты пришёл сюда не разговаривать — ты пришёл заставить меня чувствовать себя виноватой!" id ch1_113
+    scene ch1_04_trio_tense
+    with Dissolve(0.20)
     narrator "Брандо резко поднялась из-за стола, упираясь ладонями в столешницу. Бакс остался сидеть — совершенно неподвижный, идеально спокойный." id ch1_114
     bucks "Молли, если человек чувствует себя виноватым от простых вопросов, это ещё не значит, что его обвиняют." id ch1_115
     brando "Господи, ты просто невыносим! Я сейчас твой директор, и ты не имеешь права говорить со мной в таком тоне!" id ch1_116
 
+    bucks "Я заметил." id ch1_117
     play sound "audio/ch1-chair-stand.wav"
     scene ch1_05_window_trio
     with Dissolve(0.28)
-    bucks "Я заметил." id ch1_117
     narrator "Он неторопливо встал и прошёл к высокому окну. За стеклом в сиреневой темноте ровно светилась бетонная вышка периметра." id ch1_118
     bucks "Самое печальное в этой истории — вовсе не отказ. В дипломатии слово «нет» слышишь чаще собственного имени. Печально, что раньше я хотя бы понимал, почему его слышу." id ch1_119
     narrator "Бакс обернулся к ней, прислонившись плечом к тёмному косяку." id ch1_120
@@ -267,8 +299,6 @@ label start:
     brando "Ты обвиняешь меня в предательстве?!" id ch1_129
     bucks "Нет. Просто забавное наблюдение. И ты снова споришь с обвинением, которого я не предъявлял. Гораздо интереснее слушать человека, когда он начинает допрашивать сам себя." id ch1_130
 
-    scene ch1_04_trio_tense
-    with Dissolve(0.22)
     more "Достаточно." id ch1_131
     narrator "Голос Морэ разрезал комнату коротко и жёстко — по-военному. Бакс плавно повернул к нему голову." id ch1_132
     more "Хватит цепляться к каждому слову, Бакс. Решение вам объявили. Вы собираетесь давить на собственного директора, пока она не сорвётся?" id ch1_133
@@ -290,6 +320,8 @@ label start:
     more "Заметил. Я вспылил. Больше этого не повторится." id ch1_149
     bucks "Вот видишь, Молли? Александр умеет признавать ошибки. Драгоценное качество для начальника." id ch1_150
 
+    $ story_music = "audio/ch1-act4-exhaustion.mp3"
+    play music story_music loop fadeout 1.6 fadein 1.8 volume 0.34
     scene ch1_03_notice
     with Dissolve(0.22)
     narrator "Бакс потянулся к лежащему на столе уведомлению, легко прижал его кончиками пальцев и посмотрел прямо на Брандо." id ch1_151
@@ -312,8 +344,7 @@ label start:
     bucks "Александр, вы начинаете меня пугать. Удивительно, как быстро вы перенимаете привычку отвечать на вопросы, которых никто не задавал." id ch1_165
 
     play sound "audio/ch1-desk-slam.wav"
-    scene ch1_06_desk_slam
-    with Dissolve(0.12)
+    scene ch1_06_desk_slam with None
     narrator "Ладонь Молли Брандо с глухим, резким треском обрушилась на ореховую столешницу." id ch1_166
     brando "ХВАТИТ!" id ch1_167
     narrator "Ручка покатилась по лаку и замерла у края папки. Даже вентиляция на секунду показалась тише." id ch1_168
@@ -326,12 +357,14 @@ label start:
     bucks "Оправданий — нет. Объяснений — да." id ch1_172
     brando "Больше я тебе ничего объяснять не стану." id ch1_173
 
-    play sound "audio/ch1-paper-fold.wav"
     bucks "Вот теперь, по крайней мере, ясность полная." id ch1_174
+    play sound "audio/ch1-paper-fold.wav"
+    scene ch1_03_notice_pocket with None
     narrator "Он аккуратно сложил уведомление, спрятал его во внутренний карман жилета и поднялся." id ch1_175
     brando "Сядь. Я сказала — сядь, Ларри." id ch1_176
 
     play sound "audio/ch1-chair-sit.wav"
+    scene ch1_04_after_fold with None
     narrator "Он коротко оценил её взгляд и неторопливо опустился обратно в кресло." id ch1_177
     brando "Хочешь правду — слушай. Александру я могу поручить грязную, срочную задачу и знать, что после приказа он пойдёт её выполнять." id ch1_178
     brando "А ты будешь снова и снова возвращаться к уже принятому решению. Искать обходной путь, переубеждать, оставлять за собой последнее слово. Мне нужен начальник, который умеет закрыть спор." id ch1_179
@@ -341,8 +374,6 @@ label start:
     brando "Не сравнивай нас! Я теперь отвечаю за весь Участок! Ты понятия не имеешь, сколько решений на мне висит каждый день — и сколько из них мне самой противны!" id ch1_183
     bucks "Представляю. Но тяжесть кресла не делает каждую подпись правильной." id ch1_184
 
-    $ story_music = "audio/ch1-act4-exhaustion.mp3"
-    play music story_music loop fadeout 1.6 fadein 1.8 volume 0.34
     scene ch1_07_trio_tired
     with Dissolve(0.28)
     narrator "Брандо медленно опустилась обратно в кожаное кресло. Вспышка гнева схлынула так же резко, как пришла, оставив после себя серую, тяжёлую усталость." id ch1_185
@@ -369,8 +400,6 @@ label start:
     $ story_music = "audio/ch1-act5-doorstep.mp3"
     play music story_music loop fadeout 1.4 fadein 1.6 volume 0.34
     play sound "audio/ch1-chair-stand.wav"
-    scene ch1_02_trio_calm
-    with Dissolve(0.24)
     narrator "Бакс поднялся с кресла и поправил жилет." id ch1_205
     bucks "Что ж, на сегодня более чем достаточно." id ch1_206
     brando "Подожди. Ты понимаешь, что после этого разговора я обязана сделать запись о нарушении субординации? Это может повлечь дисциплинарное разбирательство." id ch1_207
@@ -379,7 +408,7 @@ label start:
     bucks "Александр, поздравляю с должностью. Надеюсь, вы окажетесь достойным начальником. И что однажды сможете возразить ей так же уверенно, как сегодня возражали мне." id ch1_210
     more "Возражу, если будет причина. Но после решения — выполню приказ." id ch1_211
 
-    scene ch1_08_door_parting
+    scene ch1_08_door_closed
     with Dissolve(0.26)
     narrator "Бакс дошёл до двери и уже взялся за холодную латунную ручку, когда голос Брандо остановил его." id ch1_212
     brando "Ларри. Ты ведь не собираешься оспаривать назначение?" id ch1_213
@@ -396,6 +425,8 @@ label start:
     brando "Ларри! Если ты пойдёшь этим путём, последствия окажутся куда тяжелее, чем ты думаешь!" id ch1_224
 
     play sound "audio/ch1-door-open.wav"
+    scene ch1_08_door_parting
+    with Dissolve(0.20)
     narrator "Он открыл дверь и на мгновение задержался на пороге, глядя через плечо." id ch1_225
     bucks "Знаешь, чему меня навсегда научил G-19, Молли? Когда тебе уверенно говорят, что всё под контролем — обязательно проверь, кто именно держит пульт. Удачи, Александр." id ch1_226
 
@@ -418,13 +449,17 @@ label start:
     more "И ещё кое-что. Не думаю, что он злится на меня. Когда вы сказали, что не жалеете о его возвращении после G-19 — он перестал шутить и переспросил. Вы заметили?" id ch1_238
     more "Похоже, он приходил выяснить, что вы о нём думаете на самом деле. После всех этих лет." id ch1_239
 
-    play sound "audio/ch1-folder-open.wav"
-    scene ch1_10_file_hand
+    scene ch1_11_intercom_idle
     with Dissolve(0.30)
     narrator "Морэ вышел, оставив Молли наедине с жёлтым кругом лампы." id ch1_240
+
+    play sound "audio/ch1-folder-open.wav"
+    scene ch1_10_file_hand
+    with Dissolve(0.24)
     narrator "Несколько секунд она смотрела в пустоту перед собой. Затем открыла личное дело Ларри Бакса, лежащее с краю стопки." id ch1_241
     narrator "На первом листе — характеристика, рекомендации, в том числе подпись Уильяма Ламперужа. И в самом низу — её собственный уверенный росчерк, поставленный при повышении Бакса до заместителя." id ch1_242
     narrator "Молли провела пальцем по старым чернилам." id ch1_243
+
     brando "Долбаный ты психолог, Ларри..." id ch1_244
 
     play sound "audio/ch1-intercom-beep.wav"
@@ -432,6 +467,9 @@ label start:
     with Dissolve(0.24)
     narrator "Она захлопнула папку. Почти сразу на краю стола тихо пискнул селектор внутренней связи, загоревшись янтарным огоньком. На дисплее высветилось «Пост № 2», и из динамика раздался ровный, подчёркнуто вежливый мужской голос с отчётливым американским акцентом." id ch1_245
     secretary "Госпожа директор? Прошу прощения за позднее беспокойство." id ch1_246
+
+    scene ch1_11_intercom_reply
+    with Dissolve(0.26)
     brando "Что случилось?" id ch1_247
     secretary "Только что из ОВС прошёл по реестру официальный запрос на выдачу копии решения по заявлению Бакса и материалов рассмотрения кандидатур. {i}Strictly speaking{/i}, по уровню допуска к выдаче подлежит лишь часть пакета." id ch1_248
     narrator "Молли медленно прикрыла глаза. Из динамика донёсся тихий, сухой щелчок перьевой ручки о край стола." id ch1_249
@@ -439,7 +477,7 @@ label start:
     secretary "От заместителя начальника отдела, мистера Бакса. Какое будет распоряжение?" id ch1_251
 
     scene ch1_12_brando_end
-    with Dissolve(0.26)
+    with Dissolve(0.24)
     narrator "Она перевела взгляд на закрытую ореховую дверь, за которой всего несколько минут назад исчез человек, слишком хорошо знавший её слабые места." id ch1_252
     brando "Выдайте ему документы строго в пределах его допуска." id ch1_253
     secretary "Принято. Проведу по реестру в рамках регламента." id ch1_254

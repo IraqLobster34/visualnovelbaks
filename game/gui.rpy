@@ -342,7 +342,7 @@ define config.history_length = 1000
 
 ## The height of a history screen entry, or None to make the height variable
 ## at the cost of performance.
-define gui.history_height = gui.scale(140)
+define gui.history_height = None
 
 ## Additional space to add between history screen entries.
 define gui.history_spacing = 0

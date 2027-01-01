@@ -1,11 +1,11 @@
 define config.name = "История Ларри Бакса"
-define config.version = "0.4-m"
+define config.version = "0.5"
 
 # Discord Rich Presence Application ID (18–19 цифр из https://discord.com/developers/applications).
 # Также можно задать через переменную окружения DISCORD_CLIENT_ID.
 define DISCORD_CLIENT_ID = "1586849149368668322"
 
-define gui.about = renpy.file("release-notes.txt").read().decode("utf-8").strip()
+define gui.about = renpy.file("release-notes.txt").read().decode("utf-8").replace("\r\n", "\n").replace("\r", "\n").strip()
 define config.window_title = config.name
 define config.window_icon = "images/window_icon.png"
 define config.save_directory = "Uvs19F-PrichinaOtkaza"
@@ -29,7 +29,11 @@ default preferences.fullscreen = False
 default preferences.music_volume = 0.28
 default preferences.sound_volume = 0.65
 default persistent.finished = False
+default persistent.chapters_completed = []
+default persistent.textbox_opacity = 0.88
+default persistent.auto_open_dossier = False
 default story_music = "audio/soundtrack.mp3"
+default current_location = ""
 
 init python:
     renpy.music.register_channel("ambience", "sfx", loop=True)

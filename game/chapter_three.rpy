@@ -64,15 +64,21 @@ define lamperouge = Character(
     "Уильям Ламперуж",
     who_color="#e87979",
     callback=ch3_speech_cb("lamperouge"),
+    ctc="vn_ctc",
+    ctc_position="fixed",
 )
 define sovitch = Character(
     "Михаил Сович",
     who_color="#a9c6d9",
     callback=ch3_speech_cb("sovitch"),
+    ctc="vn_ctc",
+    ctc_position="fixed",
 )
 define finch = Character(
     "Артур Финч · внутренняя линия",
     who_color="#a9c9bf",
+    ctc="vn_ctc",
+    ctc_position="fixed",
 )
 
 # ------------------------------------------------------------------------------
@@ -156,16 +162,9 @@ image ch3_45_07_shelf_reach = ch3_cg_static("images/ch3_act45/act45_07_shelf_rea
 image ch3_45_08_old_photo = ch3_cg_static("images/ch3_act45/act45_08_old_photo.png")
 
 
-# Clean archival chapter / time-skip intertitle screen
+# Clean archival chapter / time-skip intertitle screen (unified with vn_intertitle)
 screen ch3_intertitle(kicker, heading, subtitle=""):
-    add Solid("#0d0c10")
-    vbox:
-        xalign 0.5 yalign 0.5 spacing 18
-        text kicker xalign 0.5 size 20 color "#be9f79" kerning 4
-        text heading xalign 0.5 size 56 bold True color "#f0e8dc"
-        if subtitle:
-            add Solid("#9e102c") xysize (84, 2) xalign 0.5
-            text subtitle xalign 0.5 size 24 color "#b7aca0"
+    use vn_intertitle(kicker, heading, subtitle)
 
 
 # Alias for backward compatibility
@@ -174,6 +173,8 @@ label chapter_three_test:
 
 
 label chapter_three:
+    if not activation_is_unlocked():
+        call screen activation_gate
     $ active_speaker = ""
     $ ch3_speaking_actor = ""
     $ chapter = "ГЛАВА 3 · ЛАМПЕРУЖ И СОВИЧ"
@@ -594,13 +595,4 @@ label chapter_three:
 
 
 screen ch3_end_card():
-    modal True
-    add Solid("#101014")
-    vbox:
-        xalign 0.5 yalign 0.5 spacing 28
-        text "УВС—19F / ГЛАВА 3" xalign 0.5 size 20 color "#be9f79" kerning 3
-        text "КОНЕЦ ЗАПИСИ" xalign 0.5 size 60 bold True color "#eee5d9"
-        text "«...его друг только что перевернул доску в очередной раз — и шёл прямиком в его службу.»" xalign 0.5 size 24 color "#b7aca0"
-        null height 30
-        textbutton "Переиграть главу 3" action Jump("chapter_three") xalign 0.5 style "archive_primary_button" default_focus True
-        textbutton "Вернуться в главное меню" action Return() xalign 0.5 style "archive_secondary_button"
+    use end_card(chapter_num=3)
